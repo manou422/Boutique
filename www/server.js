@@ -822,6 +822,10 @@ async function lireCreation(body) {
         stock: Math.min(999, Math.max(0, Number.isInteger(parseInt(body.stock)) ? parseInt(body.stock) : 1))
     }
     if (!champs.nom) return { message: 'Le nom est obligatoire.' }
+    // Prix : un nombre seulement (« 12 » ou « 12,50 »), ou rien.
+    if (champs.prix && !/^\d+(,\d{2})? €$/.test(champs.prix)) {
+        return { message: 'Le prix ne doit contenir que des chiffres (virgule pour les centimes), ex. 12 ou 12,50.' }
+    }
     const paypal = lireLienPaypal(body.lien_paiement)
     if (paypal.message) return { message: paypal.message }
     champs.lien_paiement = paypal.lien

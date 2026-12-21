@@ -42,10 +42,11 @@
                 <div class="champ">
                     <label for="f-prix">Prix</label>
                     <div class="avec-euro">
-                        <input id="f-prix" type="text" inputmode="decimal" v-model="f.prix" maxlength="27" placeholder="ex. 12">
+                        <input id="f-prix" type="text" inputmode="decimal" :value="f.prix" @input="saisirPrix"
+                               maxlength="9" placeholder="ex. 12 ou 12,50">
                         <span aria-hidden="true">€</span>
                     </div>
-                    <small class="aide">Le symbole € est ajouté automatiquement. Affiché sur le site. Le montant payé est celui réglé dans le lien PayPal : gardez les deux identiques.</small>
+                    <small class="aide">Chiffres seulement (virgule pour les centimes) : le symbole € est ajouté automatiquement. Affiché sur le site. Le montant payé est celui réglé dans le lien PayPal : gardez les deux identiques.</small>
                 </div>
                 <div class="champ">
                     <label for="f-paypal">Lien de paiement PayPal</label>
@@ -131,6 +132,16 @@ async function choisirPhotos(evenement) {
 function deplacerPhoto(i, sens) {
     const [p] = photos.value.splice(i, 1)
     photos.value.splice(i + sens, 0, p)
+}
+
+// Prix : on ne garde que les chiffres, et une virgule suivie d'au plus
+// deux chiffres (le point devient une virgule). Tout autre caractère
+// tapé ou collé disparaît aussitôt.
+function saisirPrix(e) {
+    const [entier, ...reste] = e.target.value.replace(/\./g, ',').replace(/[^\d,]/g, '').split(',')
+    const propre = reste.length ? `${entier},${reste.join('').slice(0, 2)}` : entier
+    f.prix = propre
+    if (e.target.value !== propre) e.target.value = propre
 }
 
 async function enregistrer() {
