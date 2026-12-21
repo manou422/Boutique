@@ -323,6 +323,18 @@ function supprimerPhoto(chemin) {
     fs.unlink(path.join(DOSSIER_UPLOADS, path.basename(chemin)), () => {})
 }
 
+// Prix : « 10 » → « 10 € », « 12.5 » → « 12,50 € », « 10 € » reste tel quel.
+// Un texte qui ne finit pas par un nombre (« sur devis ») est gardé tel quel.
+function formaterPrix(prix) {
+    let p = String(prix ?? '').trim().replace(/\s*(€|\beur(os?)?)$/i, '').trim()
+    if (!p) return ''
+    if (/^\d+([.,]\d{1,2})?$/.test(p)) {
+        const [entier, decimales] = p.replace('.', ',').split(',')
+        p = decimales ? `${entier},${decimales.padEnd(2, '0')}` : entier
+    }
+    return /\d$/.test(p) ? p + ' €' : p
+}
+
 const MAX_PHOTOS = 8
 
 // Toutes les photos, rangées par création : Map(id → [chemin, …]).
@@ -489,6 +501,7 @@ app.get('/api/catalogue', route(async (req, res) => {
     const photos = await photosParCreation()
     const creations = lignes.map(({ stock, lien_paiement, ...c }) => ({
         ...c,
+        prix: formaterPrix(c.prix),
         photos: photos.get(c.id) || [],
         vendu: stock <= 0,
         lien_paiement: stock > 0 ? lien_paiement : null
@@ -549,7 +562,7 @@ app.post('/api/interet', jsonPetit, route(async (req, res) => {
 
 Quelqu'un vient de cliquer sur « Ça m'intéresse » sur le site :
 
-    ${c.nom}  (${c.categorie}${c.prix ? ', ' + c.prix : ''})
+    ${c.nom}  (${c.categorie}${c.prix ? ', ' + formaterPrix(c.prix) : ''})
     le ${quand}
 
 Sa messagerie s'est ouverte avec un e-mail prérempli à votre adresse :
@@ -790,7 +803,7 @@ app.get('/api/admin/catalogue', route(async (req, res) => {
         categories: categories.map(cat => ({
             ...cat,
             creations: creations.filter(c => c.categorie_id === cat.id)
-                .map(c => ({ ...c, visible: !!c.visible, photos: photos.get(c.id) || [] }))
+                .map(c => ({ ...c, prix: formaterPrix(c.prix), visible: !!c.visible, photos: photos.get(c.id) || [] }))
         }))
     })
 }))
@@ -802,7 +815,7 @@ async function lireCreation(body) {
     const champs = {
         nom: texte(body.nom, 120),
         description: texte(body.description, 2000),
-        prix: texte(body.prix, 30),
+        prix: formaterPrix(texte(body.prix, 27)),   // 27 + « € » ≤ 30
         categorie_id: parseInt(body.categorie_id),
         visible: body.visible === false ? 0 : 1,
         // Quantité disponible : entre 0 (vendue) et 999 ; 1 par défaut.

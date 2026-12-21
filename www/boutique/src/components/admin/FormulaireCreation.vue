@@ -41,8 +41,11 @@
                 </div>
                 <div class="champ">
                     <label for="f-prix">Prix</label>
-                    <input id="f-prix" type="text" v-model="f.prix" maxlength="30" placeholder="ex. 12 €">
-                    <small class="aide">Affiché sur le site. Le montant payé est celui réglé dans le lien PayPal : gardez les deux identiques.</small>
+                    <div class="avec-euro">
+                        <input id="f-prix" type="text" inputmode="decimal" v-model="f.prix" maxlength="27" placeholder="ex. 12">
+                        <span aria-hidden="true">€</span>
+                    </div>
+                    <small class="aide">Le symbole € est ajouté automatiquement. Affiché sur le site. Le montant payé est celui réglé dans le lien PayPal : gardez les deux identiques.</small>
                 </div>
                 <div class="champ">
                     <label for="f-paypal">Lien de paiement PayPal</label>
@@ -88,7 +91,8 @@ const emit = defineEmits(['enregistre', 'annule'])
 const f = reactive({
     nom: props.creation.nom,
     description: props.creation.description,
-    prix: props.creation.prix,
+    // Le € est affiché à côté du champ et remis par le serveur : on l'enlève ici.
+    prix: String(props.creation.prix ?? '').replace(/\s*€$/, ''),
     categorie_id: props.creation.categorie_id,
     visible: props.creation.visible,
     stock: props.creation.stock ?? 1,
@@ -175,6 +179,13 @@ h3 { font-size: 1.4rem; margin-bottom: 1rem; }
 }
 .commandes .bouton-mini { padding: .2em .5em; }
 .choisir { text-align: center; }
+/* Le € posé à droite, à l'intérieur du champ prix. */
+.avec-euro { position: relative; }
+.avec-euro input { width: 100%; padding-right: 2.2em; }
+.avec-euro span {
+    position: absolute; right: .9em; top: 50%; transform: translateY(-50%);
+    color: var(--brun-doux); font-weight: 700; pointer-events: none;
+}
 .aide { color: var(--brun-doux); font-size: .8rem; }
 .court { max-width: 120px; padding: .6em .8em; border-radius: 10px; border: 1px solid var(--sable); font: 1rem var(--texte); }
 .case { display: flex; align-items: center; gap: .5rem; font-weight: 600; cursor: pointer; }
