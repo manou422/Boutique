@@ -1,4 +1,4 @@
-<!-- Une vignette de la galerie : photo, nom, prix, description, et deux boutons :
+<!-- Une vignette de la galerie : photo(s) qui défilent, nom, prix, description, et deux boutons :
        « Payer avec PayPal » → ouvre le lien PayPal de la création (s'il y en a un) ;
        « Ça m'intéresse »    → e-mail prérempli + notification à l'atelier ;
        ♡                     → ajoute / retire des favoris.
@@ -7,7 +7,7 @@
     <article class="carte" :class="{ vendue: creation.vendu }">
         <!-- Pas encore de photo : pas de cadre, la vignette ne montre que le texte. -->
         <div v-if="creation.photo" class="photo-zone">
-            <PhotoCadre :src="creation.photo" :alt="creation.nom" />
+            <CarrouselPhotos :photos="creation.photos?.length ? creation.photos : [creation.photo]" :alt="creation.nom" />
             <span v-if="creation.vendu" class="bandeau">Épuisé</span>
         </div>
         <div class="corps">
@@ -35,7 +35,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import PhotoCadre from './PhotoCadre.vue'
+import CarrouselPhotos from './CarrouselPhotos.vue'
 import { mailInteret } from '../utils/contact.js'
 import { useRoute, useRouter } from 'vue-router'
 import { estFavori, basculerFavori } from '../stores/favoris.js'

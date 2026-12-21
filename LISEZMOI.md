@@ -37,7 +37,8 @@ Quatre tables, créées automatiquement au démarrage du serveur :
 | Table | Contenu |
 |---|---|
 | `categories` | nom, phrase d'intro, adresse (`/creations/tote-bags`), ordre |
-| `creations` | catégorie, nom, description, prix, photo, quantité disponible, lien PayPal, visible oui/non, ordre |
+| `creations` | catégorie, nom, description, prix, photo principale, quantité disponible, lien PayPal, visible oui/non, ordre |
+| `photos_creations` | toutes les photos de chaque création (8 au plus), dans l'ordre ; la 1re est la photo principale |
 | `liste_attente` | e-mail, date d'inscription |
 | `interets` | chaque clic sur « Ça m'intéresse » (création, date) |
 | `comptes` | e-mail, prénom, empreinte du mot de passe (jamais le mot de passe lui-même) |

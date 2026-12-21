@@ -139,6 +139,24 @@ async function initialiserBase() {
             FOREIGN KEY (compte_id) REFERENCES comptes(id) ON DELETE CASCADE
         ) DEFAULT CHARSET = utf8mb4`)
 
+    // Les photos de chaque création, dans l'ordre. La première est la photo
+    // principale : elle est aussi recopiée dans creations.photo (vignettes).
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS photos_creations (
+            id           INT AUTO_INCREMENT PRIMARY KEY,
+            creation_id  INT          NOT NULL,
+            chemin       VARCHAR(255) NOT NULL,
+            ordre        INT          NOT NULL DEFAULT 0,
+            FOREIGN KEY (creation_id) REFERENCES creations(id) ON DELETE CASCADE
+        ) DEFAULT CHARSET = utf8mb4`)
+    // Créations d'avant les photos multiples : leur photo unique devient
+    // la première de leur liste.
+    await db.query(`
+        INSERT INTO photos_creations (creation_id, chemin, ordre)
+        SELECT c.id, c.photo, 0 FROM creations c
+        WHERE c.photo IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM photos_creations p WHERE p.creation_id = c.id)`)
+
     const [[{ n }]] = await db.query('SELECT COUNT(*) AS n FROM categories')
     if (n > 0) return
 
@@ -187,7 +205,7 @@ async function slugLibre(nom, saufId = 0) {
 //  Petits outils
 // ===================================================================
 const jsonPetit = express.json({ limit: '4kb' })
-const jsonPhoto = express.json({ limit: '8mb' })   // une photo réduite tient en ~1 Mo
+const jsonPhoto = express.json({ limit: '24mb' })  // jusqu'à 8 photos réduites (~1 Mo chacune au plus)
 
 // Enveloppe une route async : une erreur imprévue devient une réponse 500
 // au lieu de faire tomber le serveur.
@@ -305,6 +323,59 @@ function supprimerPhoto(chemin) {
     fs.unlink(path.join(DOSSIER_UPLOADS, path.basename(chemin)), () => {})
 }
 
+const MAX_PHOTOS = 8
+
+// Toutes les photos, rangées par création : Map(id → [chemin, …]).
+async function photosParCreation() {
+    const [lignes] = await db.query('SELECT creation_id, chemin FROM photos_creations ORDER BY ordre, id')
+    const parCreation = new Map()
+    for (const l of lignes) {
+        if (!parCreation.has(l.creation_id)) parCreation.set(l.creation_id, [])
+        parCreation.get(l.creation_id).push(l.chemin)
+    }
+    return parCreation
+}
+
+async function photosDe(creationId) {
+    const [lignes] = await db.query('SELECT chemin FROM photos_creations WHERE creation_id = ? ORDER BY ordre, id', [creationId])
+    return lignes.map(l => l.chemin)
+}
+
+// Lit la liste de photos envoyée par le formulaire, dans l'ordre voulu :
+// chaque élément est { chemin } (photo déjà enregistrée de cette création,
+// gardée) ou { nouvelle: dataUrl } (photo ajoutée, écrite ici sur disque).
+// Renvoie { chemins } ou { message } (rien n'est alors laissé sur disque).
+function lirePhotos(liste, actuelles) {
+    if (!Array.isArray(liste)) return { message: 'Liste de photos illisible.' }
+    if (liste.length > MAX_PHOTOS) return { message: `${MAX_PHOTOS} photos au maximum par création.` }
+    const chemins = []
+    const ecrites = []
+    for (const p of liste) {
+        if (p?.chemin && actuelles.includes(p.chemin)) {
+            if (!chemins.includes(p.chemin)) chemins.push(p.chemin)
+        } else if (p?.nouvelle) {
+            const chemin = enregistrerPhoto(p.nouvelle)
+            if (!chemin) {
+                ecrites.forEach(supprimerPhoto)
+                return { message: 'Une photo n\'a pas pu être enregistrée (JPEG de 5 Mo maximum).' }
+            }
+            chemins.push(chemin)
+            ecrites.push(chemin)
+        }
+    }
+    return { chemins }
+}
+
+// Range les photos d'une création, et recopie la première dans
+// creations.photo.
+async function rangerPhotos(creationId, chemins) {
+    await db.query('DELETE FROM photos_creations WHERE creation_id = ?', [creationId])
+    for (const [k, chemin] of chemins.entries()) {
+        await db.query('INSERT INTO photos_creations (creation_id, chemin, ordre) VALUES (?, ?, ?)', [creationId, chemin, k])
+    }
+    await db.query('UPDATE creations SET photo = ? WHERE id = ?', [chemins[0] ?? null, creationId])
+}
+
 
 // ===================================================================
 //  Connexion admin
@@ -415,8 +486,10 @@ app.get('/api/catalogue', route(async (req, res) => {
         'SELECT id, categorie_id, nom, description, prix, photo, stock, lien_paiement FROM creations WHERE visible = 1 ORDER BY ordre, id')
     // Le stock exact n'est pas dévoilé : seulement « vendu ». Le lien
     // PayPal n'est donné que pour une pièce encore disponible.
+    const photos = await photosParCreation()
     const creations = lignes.map(({ stock, lien_paiement, ...c }) => ({
         ...c,
+        photos: photos.get(c.id) || [],
         vendu: stock <= 0,
         lien_paiement: stock > 0 ? lien_paiement : null
     }))
@@ -711,11 +784,13 @@ app.get('/api/admin/catalogue', route(async (req, res) => {
         `SELECT id, categorie_id, nom, description, prix, photo, visible, stock, lien_paiement,
                 (SELECT COUNT(*) FROM favoris_comptes f WHERE f.creation_id = creations.id) AS favoris
          FROM creations ORDER BY ordre, id`)
+    const photos = await photosParCreation()
     res.json({
         ok: true,
         categories: categories.map(cat => ({
             ...cat,
-            creations: creations.filter(c => c.categorie_id === cat.id).map(c => ({ ...c, visible: !!c.visible }))
+            creations: creations.filter(c => c.categorie_id === cat.id)
+                .map(c => ({ ...c, visible: !!c.visible, photos: photos.get(c.id) || [] }))
         }))
     })
 }))
@@ -739,10 +814,6 @@ async function lireCreation(body) {
     champs.lien_paiement = paypal.lien
     const [cat] = await db.query('SELECT id FROM categories WHERE id = ?', [champs.categorie_id])
     if (!cat.length) return { message: 'Choisissez une catégorie.' }
-    if (body.nouvellePhoto) {
-        champs.photo = enregistrerPhoto(body.nouvellePhoto)
-        if (!champs.photo) return { message: 'Cette photo n\'a pas pu être enregistrée (JPEG de 5 Mo maximum).' }
-    }
     return { champs }
 }
 
@@ -754,8 +825,11 @@ const ordreSuivant = async (categorieId) => {
 app.post('/api/admin/creations', jsonPhoto, route(async (req, res) => {
     const { champs, message } = await lireCreation(req.body || {})
     if (message) return erreur(res, 400, message)
+    const photos = lirePhotos(req.body.photos ?? [], [])
+    if (photos.message) return erreur(res, 400, photos.message)
     champs.ordre = await ordreSuivant(champs.categorie_id)
     const [r] = await db.query('INSERT INTO creations SET ?', [champs])
+    await rangerPhotos(r.insertId, photos.chemins)
     res.json({ ok: true, id: r.insertId })
 }))
 
@@ -766,15 +840,22 @@ app.put('/api/admin/creations/:id', jsonPhoto, route(async (req, res) => {
     const { champs, message } = await lireCreation(req.body || {})
     if (message) return erreur(res, 400, message)
 
-    // Photo : une nouvelle remplace l'ancienne ; « retirerPhoto » la supprime.
-    if (champs.photo || req.body.retirerPhoto) {
-        supprimerPhoto(actuelle.photo)
-        if (!champs.photo) champs.photo = null
+    // Photos : la liste reçue remplace l'ancienne ; les photos qui n'y
+    // sont plus sont effacées du disque.
+    let anciennes = null, photos = null
+    if (req.body.photos !== undefined) {
+        anciennes = await photosDe(actuelle.id)
+        photos = lirePhotos(req.body.photos, anciennes)
+        if (photos.message) return erreur(res, 400, photos.message)
     }
     // Changement de catégorie : la création passe en fin de la nouvelle.
     if (champs.categorie_id !== actuelle.categorie_id) champs.ordre = await ordreSuivant(champs.categorie_id)
 
     await db.query('UPDATE creations SET ? WHERE id = ?', [champs, actuelle.id])
+    if (photos) {
+        await rangerPhotos(actuelle.id, photos.chemins)
+        anciennes.filter(ch => !photos.chemins.includes(ch)).forEach(supprimerPhoto)
+    }
     res.json({ ok: true })
 }))
 
@@ -785,10 +866,11 @@ app.patch('/api/admin/creations/:id/visible', jsonPetit, route(async (req, res) 
 }))
 
 app.delete('/api/admin/creations/:id', route(async (req, res) => {
-    const [[c]] = await db.query('SELECT photo FROM creations WHERE id = ?', [req.params.id])
+    const [[c]] = await db.query('SELECT id, photo FROM creations WHERE id = ?', [req.params.id])
     if (!c) return erreur(res, 404, 'Création introuvable.')
-    await db.query('DELETE FROM creations WHERE id = ?', [req.params.id])
-    supprimerPhoto(c.photo)
+    const chemins = new Set([...(await photosDe(c.id)), c.photo])
+    await db.query('DELETE FROM creations WHERE id = ?', [c.id])   // ses photos_creations partent avec
+    chemins.forEach(supprimerPhoto)
     res.json({ ok: true })
 }))
 
@@ -909,7 +991,7 @@ app.use('/api', (req, res) => erreur(res, 404, 'Adresse inconnue.'))
 // Corps de requête illisible ou trop gros : réponse JSON claire, au lieu
 // de la page d'erreur HTML d'Express (qui afficherait des détails internes).
 app.use((err, req, res, next) => {
-    if (err.type === 'entity.too.large') return erreur(res, 413, 'Fichier trop lourd.')
+    if (err.type === 'entity.too.large') return erreur(res, 413, 'Envoi trop lourd : ajoutez les photos en plusieurs fois (enregistrez entre deux).')
     if (err.type === 'entity.parse.failed') return erreur(res, 400, 'Requête illisible.')
     console.error(err)
     erreur(res, 500, 'Erreur du serveur, réessayez plus tard.')

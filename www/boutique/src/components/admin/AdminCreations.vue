@@ -35,6 +35,7 @@
                             <span v-if="c.stock <= 0" class="etiquette vendue">épuisé</span>
                             <span v-else class="stock">{{ c.stock }} dispo</span>
                             <span v-if="!c.visible" class="etiquette">masquée</span>
+                            <span v-if="c.photos?.length > 1" class="stock">· {{ c.photos.length }} photos</span>
                             <span v-if="c.lien_paiement" class="stock">· PayPal ✓</span>
                             <span v-if="c.favoris" class="stock" :title="c.favoris + ' personne(s) l’ont en favori'">· ♥ {{ c.favoris }}</span>
                         </div>
