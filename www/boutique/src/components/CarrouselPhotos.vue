@@ -6,6 +6,7 @@
     <div class="carrousel">
         <div ref="piste" class="piste" @scroll.passive="surDefilement">
             <PhotoCadre v-for="(src, i) in photos" :key="src" class="diapo" :src="src"
+                        :ratio="i === 0 ? null : ratio" @ratio="r => { if (i === 0) ratio = r }"
                         :alt="alt + (photos.length > 1 ? ` (photo ${i + 1} sur ${photos.length})` : '')" />
         </div>
         <template v-if="photos.length > 1">
@@ -29,6 +30,9 @@ defineProps({
 
 const piste = ref(null)
 const index = ref(0)
+// Forme de la photo principale : les suivantes prennent la même, pour que
+// la carte ne change pas de hauteur d'une photo à l'autre.
+const ratio = ref(null)
 
 function surDefilement() {
     const p = piste.value
@@ -48,6 +52,7 @@ function aller(i) {
     scrollbar-width: none; overscroll-behavior-x: contain;
 }
 .piste::-webkit-scrollbar { display: none; }
+.piste { align-items: flex-start; }
 .diapo { flex: 0 0 100%; scroll-snap-align: start; }
 .fleche {
     position: absolute; top: 50%; transform: translateY(-50%);
