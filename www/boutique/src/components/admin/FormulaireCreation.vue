@@ -43,7 +43,7 @@
                 <div class="champ">
                     <label for="f-stock">Quantité disponible</label>
                     <input id="f-stock" type="number" v-model.number="f.stock" min="0" max="999" step="1" class="court">
-                    <small class="aide">Mettez 0 après une vente : la pièce s'affiche « Vendu » et le bouton PayPal disparaît.</small>
+                    <small class="aide">Mettez 0 après une vente : la pièce s'affiche « Épuisé » et le bouton PayPal disparaît.</small>
                 </div>
                 <div class="champ">
                     <label for="f-desc">Courte description</label>

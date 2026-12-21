@@ -24,7 +24,7 @@
             <h3>Catégories</h3>
             <p v-if="!categories.length" class="vide">Aucune catégorie pour l'instant.</p>
             <ul class="liste">
-                <li v-for="(cat, i) in categories" :key="cat.id">
+                <li v-for="cat in categories" :key="cat.id" :class="{ glissee: glisser.enCours.value === cat }">
                     <template v-if="edition?.id === cat.id">
                         <div class="ligne-champs">
                             <div class="champ"><input type="text" v-model="edition.nom" maxlength="100" aria-label="Nom"></div>
@@ -36,14 +36,16 @@
                         </div>
                     </template>
                     <template v-else>
+                        <button class="poignee" title="Glisser pour changer l'ordre"
+                                aria-label="Changer l'ordre (glisser, ou flèches du clavier)"
+                                @pointerdown="glisser.commencer($event, categories, cat)"
+                                @keydown="glisser.clavier($event, categories, cat)">☰</button>
                         <div class="infos">
                             <strong>{{ cat.nom }}</strong>
                             <span class="compte">{{ cat.creations.length }} création(s) · /creations/{{ cat.slug }}</span>
                             <span class="intro">{{ cat.intro }}</span>
                         </div>
                         <div class="actions">
-                            <button class="bouton-mini" title="Monter" :disabled="i === 0" @click="deplacer(cat, 'haut')">↑</button>
-                            <button class="bouton-mini" title="Descendre" :disabled="i === categories.length - 1" @click="deplacer(cat, 'bas')">↓</button>
                             <button class="bouton-mini" @click="edition = { ...cat }">Modifier</button>
                             <button class="bouton-mini danger" @click="supprimer(cat)">Supprimer</button>
                         </div>
@@ -58,6 +60,7 @@
 import { ref, reactive } from 'vue'
 import { api } from '../../utils/api.js'
 import { chargerCatalogue } from '../../stores/catalogue.js'
+import { useGlisser } from '../../utils/glisser.js'
 
 const categories = ref([])
 const nouvelle = reactive({ nom: '', intro: '' })
@@ -102,7 +105,10 @@ async function enregistrer() {
     }
 }
 
-const deplacer = (cat, sens) => action(api(`/api/admin/categories/${cat.id}/deplacer`, { method: 'POST', corps: { sens } }))
+// Ordre : la poignée ☰ fait glisser la ligne ; on enregistre au lâcher.
+const glisser = useGlisser((liste) => action(api('/api/admin/categories/ordre', {
+    method: 'POST', corps: { ids: liste.map(c => c.id) }
+})))
 
 function supprimer(cat) {
     if (!confirm(`Supprimer la catégorie « ${cat.nom} » ?`)) return
@@ -117,6 +123,7 @@ h3 { font-size: 1.3rem; margin-bottom: .75rem; }
 .ligne-champs .champ.large { flex: 2 1 240px; }
 .liste { list-style: none; margin: 0; padding: 0; }
 .liste li { display: flex; align-items: center; gap: .9rem; padding: .7rem 0; border-top: 1px solid var(--beige); }
+.liste li.glissee { background: var(--beige); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
 .infos { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .compte { color: var(--brun-doux); font-size: .85rem; }
 .intro { font-size: .9rem; }

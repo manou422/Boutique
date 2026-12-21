@@ -2,18 +2,18 @@
        « Payer avec PayPal » → ouvre le lien PayPal de la création (s'il y en a un) ;
        « Ça m'intéresse »    → e-mail prérempli + notification à l'atelier ;
        ♡                     → ajoute / retire des favoris.
-     Une pièce épuisée porte un bandeau « Vendu » et n'a plus de bouton PayPal. -->
+     Une pièce épuisée porte un bandeau « Épuisé » et n'a plus de bouton PayPal. -->
 <template>
     <article class="carte" :class="{ vendue: creation.vendu }">
         <!-- Pas encore de photo : pas de cadre, la vignette ne montre que le texte. -->
         <div v-if="creation.photo" class="photo-zone">
             <PhotoCadre :src="creation.photo" :alt="creation.nom" />
-            <span v-if="creation.vendu" class="bandeau">Vendu</span>
+            <span v-if="creation.vendu" class="bandeau">Épuisé</span>
         </div>
         <div class="corps">
             <div class="ligne">
                 <h4>{{ creation.nom }}
-                    <span v-if="creation.vendu && !creation.photo" class="vendu-texte">Vendu</span>
+                    <span v-if="creation.vendu && !creation.photo" class="vendu-texte">Épuisé</span>
                 </h4>
                 <span class="prix">{{ creation.prix }}</span>
             </div>

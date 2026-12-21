@@ -78,6 +78,16 @@ function seDeconnecter() {
 .admin .bouton-mini:disabled { opacity: .35; cursor: default; }
 .admin .bouton-mini.danger { color: #a3261b; }
 .admin .bouton-mini.danger:hover { border-color: #a3261b; background: #fbeeee; }
+/* Poignée ☰ des listes : on l'attrape pour faire glisser la ligne.
+   touch-action: none → sur téléphone, le doigt déplace la ligne au lieu
+   de faire défiler la page. */
+.admin .poignee {
+    flex: 0 0 auto; background: none; border: 0; padding: .3em .35em;
+    color: var(--brun-doux); font-size: 1.15rem; line-height: 1;
+    cursor: grab; touch-action: none; user-select: none; border-radius: 6px;
+}
+.admin .poignee:hover, .admin .poignee:focus-visible { color: var(--brun); background: var(--beige); }
+.admin .poignee:active { cursor: grabbing; }
 .admin .message-erreur { color: #a3261b; font-weight: 700; }
 .admin .message-ok { color: #3f7a4a; font-weight: 700; }
 .admin .vide { color: var(--brun-doux); font-style: italic; }

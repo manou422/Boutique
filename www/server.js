@@ -792,24 +792,34 @@ app.delete('/api/admin/creations/:id', route(async (req, res) => {
     res.json({ ok: true })
 }))
 
-// Monter / descendre : échange la position avec la voisine.
-// `table` vaut 'creations' ou 'categories' (jamais une valeur reçue).
-async function deplacer(table, id, sens, res) {
-    const [[ligne]] = await db.query(`SELECT * FROM ${table} WHERE id = ?`, [id])
-    if (!ligne) return erreur(res, 404, 'Élément introuvable.')
-    const groupe = table === 'creations' ? 'AND categorie_id = ' + db.escape(ligne.categorie_id) : ''
-    const [toutes] = await db.query(`SELECT id FROM ${table} WHERE 1 ${groupe} ORDER BY ordre, id`)
-    const i = toutes.findIndex(l => l.id === ligne.id)
-    const j = sens === 'haut' ? i - 1 : i + 1
-    if (j < 0 || j >= toutes.length) return res.json({ ok: true })
-    ;[toutes[i], toutes[j]] = [toutes[j], toutes[i]]
-    // On renumérote tout le groupe : répare au passage d'éventuels ex aequo.
-    for (const [k, l] of toutes.entries()) await db.query(`UPDATE ${table} SET ordre = ? WHERE id = ?`, [k, l.id])
+// Stock : +1 ou −1 d'un clic (flèches de la liste), borné entre 0 et 999.
+app.post('/api/admin/creations/:id/stock', jsonPetit, route(async (req, res) => {
+    const delta = req.body?.delta === -1 ? -1 : 1
+    const [r] = await db.query('UPDATE creations SET stock = LEAST(999, GREATEST(0, stock + ?)) WHERE id = ?', [delta, req.params.id])
+    if (!r.affectedRows) return erreur(res, 404, 'Création introuvable.')
+    const [[{ stock }]] = await db.query('SELECT stock FROM creations WHERE id = ?', [req.params.id])
+    res.json({ ok: true, stock })
+}))
+
+// Nouvel ordre après un glisser-déposer : `ids` est tout le groupe, dans
+// l'ordre voulu. `table` vaut 'creations' ou 'categories' (jamais une
+// valeur reçue) ; `groupe` restreint les créations à leur catégorie.
+async function ordonner(table, ids, groupe, res) {
+    const [lignes] = await db.query(`SELECT id FROM ${table} WHERE 1 ${groupe}`)
+    const recus = Array.isArray(ids) ? ids.map(n => parseInt(n)) : []
+    const trier = (l) => [...l].sort((a, b) => a - b).join()
+    // La liste envoyée doit contenir exactement les mêmes éléments.
+    if (trier(recus) !== trier(lignes.map(l => l.id))) {
+        return erreur(res, 409, 'La liste a changé entre-temps : rechargez la page.')
+    }
+    for (const [k, id] of recus.entries()) await db.query(`UPDATE ${table} SET ordre = ? WHERE id = ?`, [k, id])
     res.json({ ok: true })
 }
 
-app.post('/api/admin/creations/:id/deplacer', jsonPetit, route(async (req, res) => {
-    await deplacer('creations', req.params.id, req.body?.sens, res)
+app.post('/api/admin/creations/ordre', jsonPetit, route(async (req, res) => {
+    const categorie = parseInt(req.body?.categorie_id)
+    if (!Number.isInteger(categorie)) return erreur(res, 400, 'Catégorie manquante.')
+    await ordonner('creations', req.body?.ids, 'AND categorie_id = ' + db.escape(categorie), res)
 }))
 
 // ---------- Catégories ----------
@@ -839,8 +849,8 @@ app.delete('/api/admin/categories/:id', route(async (req, res) => {
     res.json({ ok: true })
 }))
 
-app.post('/api/admin/categories/:id/deplacer', jsonPetit, route(async (req, res) => {
-    await deplacer('categories', req.params.id, req.body?.sens, res)
+app.post('/api/admin/categories/ordre', jsonPetit, route(async (req, res) => {
+    await ordonner('categories', req.body?.ids, '', res)
 }))
 
 // ---------- Liste d'attente ----------

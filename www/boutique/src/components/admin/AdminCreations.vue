@@ -1,6 +1,7 @@
 <!-- Onglet « Créations » : la liste par catégorie, avec pour chacune
-     modifier / masquer / monter / descendre / supprimer, et le formulaire
-     d'ajout ou de modification. -->
+     une poignée ☰ pour la glisser à une autre place, ↑ / ↓ pour le stock,
+     masquer / modifier / supprimer, et le formulaire d'ajout ou de
+     modification. -->
 <template>
     <div>
         <FormulaireCreation v-if="enEdition" :creation="enEdition" :categories="categories"
@@ -19,7 +20,11 @@
                 <h3>{{ cat.nom }} <span class="compte">({{ cat.creations.length }})</span></h3>
                 <p v-if="!cat.creations.length" class="vide">Aucune création dans cette catégorie.</p>
                 <ul class="liste">
-                    <li v-for="(c, i) in cat.creations" :key="c.id" :class="{ masquee: !c.visible }">
+                    <li v-for="c in cat.creations" :key="c.id" :class="{ masquee: !c.visible, glissee: glisser.enCours.value === c }">
+                        <button class="poignee" title="Glisser pour changer l'ordre"
+                                aria-label="Changer l'ordre (glisser, ou flèches du clavier)"
+                                @pointerdown="glisser.commencer($event, cat.creations, c)"
+                                @keydown="glisser.clavier($event, cat.creations, c)">☰</button>
                         <div class="vignette">
                             <img v-if="c.photo" :src="c.photo" alt="">
                             <span v-else>🧵</span>
@@ -27,15 +32,15 @@
                         <div class="infos">
                             <strong>{{ c.nom }}</strong>
                             <span class="prix">{{ c.prix }}</span>
-                            <span v-if="c.stock <= 0" class="etiquette vendue">vendue</span>
+                            <span v-if="c.stock <= 0" class="etiquette vendue">épuisé</span>
                             <span v-else class="stock">{{ c.stock }} dispo</span>
                             <span v-if="!c.visible" class="etiquette">masquée</span>
                             <span v-if="c.lien_paiement" class="stock">· PayPal ✓</span>
                             <span v-if="c.favoris" class="stock" :title="c.favoris + ' personne(s) l’ont en favori'">· ♥ {{ c.favoris }}</span>
                         </div>
                         <div class="actions">
-                            <button class="bouton-mini" title="Monter" :disabled="i === 0" @click="deplacer(c, 'haut')">↑</button>
-                            <button class="bouton-mini" title="Descendre" :disabled="i === cat.creations.length - 1" @click="deplacer(c, 'bas')">↓</button>
+                            <button class="bouton-mini" title="Stock +1" :disabled="c.stock >= 999" @click="changerStock(c, 1)">↑</button>
+                            <button class="bouton-mini" title="Stock −1" :disabled="c.stock <= 0" @click="changerStock(c, -1)">↓</button>
                             <button class="bouton-mini" @click="basculerVisible(c)">{{ c.visible ? 'Masquer' : 'Afficher' }}</button>
                             <button class="bouton-mini" @click="modifier(c)">Modifier</button>
                             <button class="bouton-mini danger" @click="supprimer(c)">Supprimer</button>
@@ -51,6 +56,7 @@
 import { ref } from 'vue'
 import { api } from '../../utils/api.js'
 import { chargerCatalogue } from '../../stores/catalogue.js'
+import { useGlisser } from '../../utils/glisser.js'
 import FormulaireCreation from './FormulaireCreation.vue'
 
 const categories = ref([])
@@ -98,7 +104,13 @@ function apresEnregistrement(texte) {
     window.scrollTo({ top: 0 })
 }
 
-const deplacer = (c, sens) => action(api(`/api/admin/creations/${c.id}/deplacer`, { method: 'POST', corps: { sens } }))
+// Ordre : la poignée ☰ fait glisser la ligne ; on enregistre au lâcher.
+const glisser = useGlisser((liste) => action(api('/api/admin/creations/ordre', {
+    method: 'POST', corps: { categorie_id: liste[0].categorie_id, ids: liste.map(c => c.id) }
+})))
+
+// Stock : les flèches ajoutent ou retirent une pièce.
+const changerStock = (c, delta) => action(api(`/api/admin/creations/${c.id}/stock`, { method: 'POST', corps: { delta } }))
 
 const basculerVisible = (c) => action(
     api(`/api/admin/creations/${c.id}/visible`, { method: 'PATCH', corps: { visible: !c.visible } }),
@@ -120,6 +132,7 @@ h3 { font-size: 1.3rem; margin-bottom: .75rem; }
     border-top: 1px solid var(--beige);
 }
 .liste li.masquee { opacity: .55; }
+.liste li.glissee { background: var(--beige); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); }
 .vignette {
     flex: 0 0 52px; height: 52px; border-radius: 8px; overflow: hidden;
     background: var(--beige); display: grid; place-items: center;

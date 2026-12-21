@@ -19,7 +19,7 @@
 import config from '../config.js'
 import { chargerCatalogue } from '../stores/catalogue.js'
 
-// La pièce achetée est peut-être maintenant « Vendu » : on rafraîchit.
+// La pièce achetée est peut-être maintenant « Épuisé » : on rafraîchit.
 chargerCatalogue({ forcer: true })
 </script>
 
