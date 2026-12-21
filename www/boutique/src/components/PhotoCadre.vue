@@ -25,7 +25,10 @@ watch(() => props.src, () => { manquante.value = false })
 
 <style scoped>
 .photo { position: relative; overflow: hidden; background: var(--beige); aspect-ratio: 4 / 5; }
-.photo img { width: 100%; height: 100%; object-fit: cover; }
+/* `contain` : la photo entière est visible, jamais rognée ; s'il reste de
+   la place (photo plus large ou plus haute que le cadre), le fond beige
+   la complète. Le cadre garde sa taille : les cartes restent alignées. */
+.photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .photo-vide {
     position: absolute; inset: 10px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;

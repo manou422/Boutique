@@ -179,7 +179,7 @@ h3 { font-size: 1.4rem; margin-bottom: 1rem; }
     position: relative; aspect-ratio: 4 / 5; border-radius: 10px; overflow: hidden; background: var(--beige);
 }
 .galerie li:first-child { grid-column: 1 / -1; }
-.galerie img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.galerie img { width: 100%; height: 100%; object-fit: contain; display: block; }   /* photo entière, comme sur le site */
 .principale {
     position: absolute; top: 6px; left: 6px; background: var(--brun); color: var(--lin);
     font: 700 .7rem var(--texte); padding: .15em .5em; border-radius: 6px;
