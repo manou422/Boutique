@@ -1,0 +1,19 @@
+{
+  "name": "boutique-couture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Site vitrine de l'atelier couture : Vue 3 + Vite (dossier boutique/), serveur Express + MySQL",
+  "scripts": {
+    "dev": "node dev.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "build": "cd boutique && npm install && npm run build"
+  },
+  "dependencies": {
+    "express": "^5.2.1",
+    "mysql2": "^3.22.3",
+    "nodemailer": "^9.1.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

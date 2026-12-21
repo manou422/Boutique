@@ -1,0 +1,9 @@
+# Dépendances et fichiers produits
+node_modules/
+www/boutique/dist/
+site-en-ligne.tar.gz
+
+# Secrets et données : jamais dans git
+.env
+www/uploads/
+www/liste-attente.csv
