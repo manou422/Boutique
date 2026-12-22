@@ -225,15 +225,15 @@ function emailValide(email) {
 
 
 // ===================================================================
-//  Envoi d'e-mails (notification « Ça m'intéresse »)
+//  Envoi d'e-mails (liens « mot de passe oublié »)
 // ===================================================================
 //  Réglages lus dans le .env :
 //    MAIL_MODE          'sendmail' (sur alwaysdata, sans identifiants),
 //                       'smtp' (serveur distant) ou 'console' (affiche
 //                       l'e-mail dans le terminal, pour tester) ;
-//    NOTIFICATION_EMAIL l'adresse qui reçoit les notifications ;
+//    NOTIFICATION_EMAIL l'adresse de l'atelier (compte admin par défaut) ;
 //    MAIL_FROM          l'expéditeur affiché ;
-//    SITE_URL           l'adresse publique, pour le lien vers l'admin.
+//    SITE_URL           l'adresse publique, pour les liens des e-mails.
 const MAIL_MODE = process.env.MAIL_MODE || ''
 const NOTIFICATION_EMAIL = process.env.NOTIFICATION_EMAIL || ''
 const MAIL_FROM = process.env.MAIL_FROM || 'ManuCreaCouture <noreply@couture.alwaysdata.net>'
@@ -257,7 +257,7 @@ if (MAIL_MODE === 'sendmail') {
     transport = nodemailer.createTransport({ jsonTransport: true })
 }
 if (!transport || !NOTIFICATION_EMAIL) {
-    console.warn('⚠ Notifications par e-mail désactivées (MAIL_MODE ou NOTIFICATION_EMAIL absent du .env).')
+    console.warn('⚠ Envoi d\'e-mails désactivé (MAIL_MODE ou NOTIFICATION_EMAIL absent du .env) : « mot de passe oublié » ne fonctionnera pas.')
 }
 
 // Envoi tolérant : un e-mail qui échoue ne gêne jamais la visiteuse.
@@ -522,21 +522,16 @@ app.post('/api/inscription', jsonPetit, route(async (req, res) => {
     res.json({ ok: true })
 }))
 
-// Clic sur « Ça m'intéresse » : on l'enregistre et on prévient par e-mail.
-//
-// Garde-fous contre les clics répétés (ou un robot) :
-//  - la même personne (IP) sur la même création : un seul clic compté
-//    par tranche de 30 minutes ;
-//  - au plus 30 e-mails par heure au total : au-delà, les clics sont
-//    toujours comptés dans l'admin, mais sans e-mail.
+// Clic sur « Ça m'intéresse » : on l'enregistre (onglet Intérêts de
+// l'admin), sans envoyer d'e-mail. Contre les clics répétés (ou un robot),
+// la même personne (IP) sur la même création ne compte qu'une fois par
+// tranche de 30 minutes.
 const derniersClics = new Map()     // "ip|creation" → date du dernier clic compté
-let emailsCetteHeure = { debut: Date.now(), nombre: 0 }
 
 app.post('/api/interet', jsonPetit, route(async (req, res) => {
     const id = parseInt(req.body?.creation_id)
     const [[c]] = await db.query(
-        `SELECT c.id, c.nom, c.prix, cat.nom AS categorie FROM creations c
-         JOIN categories cat ON cat.id = c.categorie_id WHERE c.id = ? AND c.visible = 1`, [id])
+        'SELECT id, nom FROM creations WHERE id = ? AND visible = 1', [id])
     if (!c) return erreur(res, 404, 'Création introuvable.')
 
     const cle = `${req.ip}|${c.id}`
@@ -550,29 +545,6 @@ app.post('/api/interet', jsonPetit, route(async (req, res) => {
 
     await db.query('INSERT INTO interets (creation_id, nom_creation) VALUES (?, ?)', [c.id, c.nom])
     res.json({ ok: true })
-
-    // L'e-mail part après la réponse : la visiteuse n'attend pas.
-    if (maintenant - emailsCetteHeure.debut > 3600 * 1000) emailsCetteHeure = { debut: maintenant, nombre: 0 }
-    if (emailsCetteHeure.nombre >= 30) return
-    emailsCetteHeure.nombre++
-    const quand = new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'full', timeStyle: 'short' })
-    envoyerMail(
-        `💌 Quelqu'un s'intéresse à « ${c.nom} »`,
-`Bonjour,
-
-Quelqu'un vient de cliquer sur « Ça m'intéresse » sur le site :
-
-    ${c.nom}  (${c.categorie}${c.prix ? ', ' + formaterPrix(c.prix) : ''})
-    le ${quand}
-
-Sa messagerie s'est ouverte avec un e-mail prérempli à votre adresse :
-s'il l'envoie, vous recevrez son message directement.
-(Le site ne connaît pas son identité tant qu'il n'a pas écrit.)
-
-Tous les clics, création par création :
-${SITE_URL}/admin/interets
-
-— Le site ManuCreaCouture`)
 }))
 
 
@@ -994,7 +966,7 @@ app.get('/api/admin/interets', route(async (req, res) => {
     const [recents] = await db.query(
         `SELECT id, nom_creation, DATE_FORMAT(clique_le, '%Y-%m-%d %H:%i') AS clique_le
          FROM interets ORDER BY clique_le DESC, id DESC LIMIT 50`)
-    res.json({ ok: true, parCreation, recents, notifications: !!(transport && NOTIFICATION_EMAIL) })
+    res.json({ ok: true, parCreation, recents })
 }))
 
 app.delete('/api/admin/interets', route(async (req, res) => {

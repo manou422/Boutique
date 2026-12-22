@@ -1,13 +1,8 @@
 <!-- Onglet « Intérêts » : les clics sur « Ça m'intéresse », pour voir
-     quelles créations plaisent le plus. Chaque clic envoie aussi un e-mail
-     de notification (si MAIL_MODE et NOTIFICATION_EMAIL sont réglés). -->
+     quelles créations plaisent le plus (aucun e-mail n'est envoyé). -->
 <template>
     <div>
         <p v-if="erreur" class="message-erreur">{{ erreur }}</p>
-        <p v-if="charge && !notifications" class="avertissement">
-            Les notifications par e-mail sont désactivées sur ce serveur : les clics sont comptés ici,
-            mais aucun e-mail n'est envoyé (réglages MAIL_MODE et NOTIFICATION_EMAIL du fichier .env).
-        </p>
 
         <div class="carte-admin">
             <h3>Les créations les plus demandées</h3>
@@ -42,7 +37,6 @@ import { api } from '../../utils/api.js'
 
 const parCreation = ref([])
 const recents = ref([])
-const notifications = ref(true)
 const charge = ref(false)
 const erreur = ref('')
 
@@ -51,7 +45,6 @@ async function charger() {
         const d = await api('/api/admin/interets')
         parCreation.value = d.parCreation
         recents.value = d.recents
-        notifications.value = d.notifications
         charge.value = true
         erreur.value = ''
     } catch (e) {
@@ -74,7 +67,6 @@ async function toutEffacer() {
 <style scoped>
 h3 { font-size: 1.3rem; margin-bottom: .75rem; }
 .haut { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
-.avertissement { background: #fdf3e2; border: 1px solid #e9cf9f; border-radius: 10px; padding: .75rem 1rem; font-size: .9rem; }
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; font-size: .85rem; color: var(--brun-doux); padding: .4rem .3rem; }
 td { border-top: 1px solid var(--beige); padding: .5rem .3rem; }

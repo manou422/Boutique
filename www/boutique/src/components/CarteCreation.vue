@@ -1,6 +1,6 @@
 <!-- Une vignette de la galerie : photo(s) qui défilent, nom, prix, description, et deux boutons :
        « Payer avec PayPal » → ouvre le lien PayPal de la création (s'il y en a un) ;
-       « Ça m'intéresse »    → e-mail prérempli + notification à l'atelier ;
+       « Ça m'intéresse »    → e-mail prérempli + clic compté (onglet Intérêts) ;
        ♡                     → ajoute / retire des favoris.
      Une pièce épuisée porte un bandeau « Épuisé » et n'a plus de bouton PayPal. -->
 <template>
@@ -73,7 +73,7 @@ const paypal = computed(() => {
     }
 })
 
-// Prévient le serveur du clic (qui envoie une notification par e-mail),
+// Prévient le serveur du clic (compté dans l'onglet Intérêts de l'admin),
 // sans retenir le lien : la messagerie s'ouvre aussitôt. `keepalive`
 // garantit que l'envoi aboutit même si la page est quittée entre-temps.
 function signalerInteret() {

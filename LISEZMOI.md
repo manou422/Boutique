@@ -73,13 +73,9 @@ Menu **« Se connecter »** : connexion, **création de compte** et **mot de pas
 
 Dans l'admin, l'onglet **Comptes** liste les inscrites, et chaque création indique son nombre de ♥.
 
-## Notification « Ça m'intéresse »
+## « Ça m'intéresse »
 
-À chaque clic sur « Ça m'intéresse », la messagerie de la visiteuse s'ouvre (comme avant) **et** vous recevez un e-mail automatique : « 💌 Quelqu'un s'intéresse à … ». Le clic est aussi compté dans l'onglet **Intérêts** de l'admin, qui classe les créations les plus demandées.
-
-Garde-fous : une même personne qui clique plusieurs fois sur la même création n'est comptée qu'une fois par demi-heure, et au plus 30 e-mails partent par heure (au-delà, les clics restent comptés dans l'admin).
-
-⚠ Le premier e-mail peut arriver dans les **indésirables** d'iCloud : marquez-le « pas indésirable » pour recevoir les suivants normalement.
+À chaque clic sur « Ça m'intéresse », la messagerie de la visiteuse s'ouvre avec un e-mail prérempli à votre adresse. Le clic est compté dans l'onglet **Intérêts** de l'admin, qui classe les créations les plus demandées (aucun e-mail automatique n'est envoyé). Une même personne qui clique plusieurs fois sur la même création n'est comptée qu'une fois par demi-heure.
 
 Les **photos** ne sont pas dans la base mais dans le dossier `uploads/` : la base ne garde que leur chemin. Elles sont réduites à 1 400 px dans le navigateur avant l'envoi : une photo de téléphone de 5 Mo devient ~300 Ko.
 
@@ -122,7 +118,7 @@ npm start              # ou le site compilé, comme en ligne : http://localhost:
    MAIL_MODE=sendmail
    NOTIFICATION_EMAIL=manou422@icloud.com
    ```
-   Les deux dernières lignes activent l'**e-mail automatique à chaque clic sur « Ça m'intéresse »**.
+   Les deux dernières lignes activent l'envoi des e-mails « mot de passe oublié », et désignent votre compte (l'atelier).
 5. **Installer les dépendances** — *Accès distant › SSH*, puis : `cd ~/www && npm install --omit=dev`
 6. **Configurer le site** — *Web › Sites* › votre site :
    - **Type** : Node.js
