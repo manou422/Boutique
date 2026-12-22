@@ -75,7 +75,7 @@ Dans l'admin, l'onglet **Comptes** liste les inscrites, et chaque création indi
 
 ## « Ça m'intéresse »
 
-À chaque clic sur « Ça m'intéresse », la messagerie de la visiteuse s'ouvre avec un e-mail prérempli à votre adresse. Le clic est compté dans l'onglet **Intérêts** de l'admin, qui classe les créations les plus demandées (aucun e-mail automatique n'est envoyé). Une même personne qui clique plusieurs fois sur la même création n'est comptée qu'une fois par demi-heure.
+À chaque clic sur « Ça m'intéresse », le bouton devient « Merci, c'est noté ! » (aucune messagerie ne s'ouvre, aucun e-mail n'est envoyé). Le clic est compté dans l'onglet **Intérêts** de l'admin, qui classe les créations les plus demandées ; la visiteuse reste anonyme. Une même personne qui clique plusieurs fois sur la même création n'est comptée qu'une fois par demi-heure.
 
 Les **photos** ne sont pas dans la base mais dans le dossier `uploads/` : la base ne garde que leur chemin. Elles sont réduites à 1 400 px dans le navigateur avant l'envoi : une photo de téléphone de 5 Mo devient ~300 Ko.
 

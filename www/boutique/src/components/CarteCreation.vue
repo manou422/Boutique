@@ -1,6 +1,6 @@
 <!-- Une vignette de la galerie : photo(s) qui défilent, nom, prix, description, et deux boutons :
        « Payer avec PayPal » → ouvre le lien PayPal de la création (s'il y en a un) ;
-       « Ça m'intéresse »    → e-mail prérempli + clic compté (onglet Intérêts) ;
+       « Ça m'intéresse »    → clic compté (onglet Intérêts) + « Merci, c'est noté ! » ;
        ♡                     → ajoute / retire des favoris.
      Une pièce épuisée porte un bandeau « Épuisé » et n'a plus de bouton PayPal. -->
 <template>
@@ -21,8 +21,10 @@
             <div class="boutons">
                 <a v-if="paypal" class="btn btn-petit" :href="paypal"
                    target="_blank" rel="noopener noreferrer">Payer avec PayPal</a>
-                <a class="btn btn-petit" :class="{ 'btn-ligne': paypal }"
-                   :href="mailInteret(creation, categorie)" @click="signalerInteret">Ça m'intéresse</a>
+                <button type="button" class="btn btn-petit" :class="{ 'btn-ligne': paypal || interesse }"
+                        :disabled="interesse" @click="signalerInteret">
+                    {{ interesse ? 'Merci, c\'est noté !' : 'Ça m\'intéresse' }}
+                </button>
                 <button type="button" class="coeur" :class="{ actif: favori }" @click="cliquerCoeur"
                         :aria-pressed="favori" :aria-label="favori ? 'Retirer des favoris' : 'Ajouter aux favoris'"
                         :title="favori ? 'Retirer des favoris' : 'Ajouter aux favoris'">
@@ -34,9 +36,8 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import CarrouselPhotos from './CarrouselPhotos.vue'
-import { mailInteret } from '../utils/contact.js'
 import { useRoute, useRouter } from 'vue-router'
 import { estFavori, basculerFavori } from '../stores/favoris.js'
 
@@ -73,10 +74,12 @@ const paypal = computed(() => {
     }
 })
 
-// Prévient le serveur du clic (compté dans l'onglet Intérêts de l'admin),
-// sans retenir le lien : la messagerie s'ouvre aussitôt. `keepalive`
-// garantit que l'envoi aboutit même si la page est quittée entre-temps.
+// Prévient le serveur du clic (compté dans l'onglet Intérêts de l'admin)
+// et remercie aussitôt, sans attendre la réponse. `keepalive` garantit
+// que l'envoi aboutit même si la page est quittée entre-temps.
+const interesse = ref(false)
 function signalerInteret() {
+    interesse.value = true
     fetch('/api/interet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -112,6 +115,12 @@ h4 { font-size: 1.15rem; }
 .prix { font-weight: 700; color: var(--terracotta-fonce); white-space: nowrap; }
 p { margin: .4rem 0 1rem; color: var(--brun-doux); font-size: .95rem; flex: 1; }
 .boutons { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+/* Après le clic : « Merci, c'est noté ! », affiché comme un message
+   (ni grisé, ni réaction au survol). */
+.boutons .btn:disabled, .boutons .btn:disabled:hover {
+    opacity: 1; cursor: default; transform: none;
+    background: transparent; color: var(--terracotta-fonce); border-color: var(--terracotta);
+}
 /* Le cœur des favoris, poussé à droite de la rangée de boutons. */
 .coeur {
     margin-left: auto; flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%;
