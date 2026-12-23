@@ -36,10 +36,11 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import CarrouselPhotos from './CarrouselPhotos.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { estFavori, basculerFavori } from '../stores/favoris.js'
+import { jeton } from '../utils/api.js'
 
 const props = defineProps({
     creation: { type: Object, required: true },
@@ -77,12 +78,24 @@ const paypal = computed(() => {
 // Prévient le serveur du clic (compté dans l'onglet Intérêts de l'admin)
 // et remercie aussitôt, sans attendre la réponse. `keepalive` garantit
 // que l'envoi aboutit même si la page est quittée entre-temps.
+// Le clic est retenu dans le navigateur : le bouton reste grisé, même
+// si la page est rechargée (le serveur, lui, ne compte qu'un clic par
+// adresse IP et par création).
+const cleInteret = () => 'interet-' + props.creation.id
+function dejaClique() {
+    try { return !!localStorage.getItem(cleInteret()) } catch { return false }
+}
 const interesse = ref(false)
+onMounted(() => { interesse.value = dejaClique() })
+
 function signalerInteret() {
+    if (interesse.value) return
     interesse.value = true
+    try { localStorage.setItem(cleInteret(), String(Date.now())) } catch { /* navigation privée */ }
     fetch('/api/interet', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Avec le jeton : le serveur reconnaît l'atelier et ne compte pas ses clics.
+        headers: { 'Content-Type': 'application/json', ...(jeton.value ? { Authorization: `Bearer ${jeton.value}` } : {}) },
         body: JSON.stringify({ creation_id: props.creation.id }),
         keepalive: true
     }).catch(() => { /* sans importance pour la visiteuse */ })
@@ -115,11 +128,11 @@ h4 { font-size: 1.15rem; }
 .prix { font-weight: 700; color: var(--terracotta-fonce); white-space: nowrap; }
 p { margin: .4rem 0 1rem; color: var(--brun-doux); font-size: .95rem; flex: 1; }
 .boutons { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-/* Après le clic : « Merci, c'est noté ! », affiché comme un message
-   (ni grisé, ni réaction au survol). */
+/* Après le clic : « Merci, c'est noté ! », grisé et inactif
+   (aucune réaction au survol). */
 .boutons .btn:disabled, .boutons .btn:disabled:hover {
-    opacity: 1; cursor: default; transform: none;
-    background: transparent; color: var(--terracotta-fonce); border-color: var(--terracotta);
+    opacity: 1; cursor: not-allowed; transform: none; box-shadow: none;
+    background: #ebe7e5; color: #8f8784; border-color: #d3cdca;
 }
 /* Le cœur des favoris, poussé à droite de la rangée de boutons. */
 .coeur {

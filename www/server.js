@@ -24,6 +24,11 @@ const path = require('path')
 const donneesExemple = require('./donnees-exemple.js')
 
 const app = express()
+// Sur alwaysdata, les visiteurs passent par un relais (proxy) : sans ce
+// réglage, req.ip serait l'adresse du relais, la même pour tout le monde.
+// « 1 » : on fait confiance au seul relais d'alwaysdata pour donner la
+// vraie adresse du visiteur (une adresse inventée par le visiteur est ignorée).
+app.set('trust proxy', 1)
 // Alwaysdata impose le port (et l'adresse) via les variables PORT et IP.
 const PORT = process.env.PORT || 3001
 const IP = process.env.IP
@@ -103,6 +108,14 @@ async function initialiserBase() {
     // Lien de paiement PayPal de chaque création (vide = pas de paiement
     // en ligne pour cette pièce, seulement « Ça m'intéresse »).
     await ajouterColonneSiAbsente('creations', 'lien_paiement', 'VARCHAR(500) NULL')
+
+    // Un seul clic « Ça m'intéresse » par adresse IP et par création :
+    // l'adresse est gardée sous forme d'empreinte (HMAC), jamais en clair.
+    await ajouterColonneSiAbsente('interets', 'ip_empreinte', 'CHAR(43) NULL')
+    const [index] = await db.query(
+        `SELECT 1 FROM information_schema.STATISTICS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'interets' AND INDEX_NAME = 'un_clic_par_ip'`)
+    if (!index.length) await db.query('ALTER TABLE interets ADD UNIQUE INDEX un_clic_par_ip (creation_id, ip_empreinte)')
 
     // Comptes des clientes (et de l'administratrice, reconnue à son e-mail :
     // ADMIN_EMAIL). Le mot de passe n'est jamais stocké : seulement son
@@ -523,27 +536,24 @@ app.post('/api/inscription', jsonPetit, route(async (req, res) => {
 }))
 
 // Clic sur « Ça m'intéresse » : on l'enregistre (onglet Intérêts de
-// l'admin), sans envoyer d'e-mail. Contre les clics répétés (ou un robot),
-// la même personne (IP) sur la même création ne compte qu'une fois par
-// tranche de 30 minutes.
-const derniersClics = new Map()     // "ip|creation" → date du dernier clic compté
+// l'admin), sans envoyer d'e-mail. Une même adresse IP ne compte qu'une
+// fois par création, pour toujours (jusqu'à « Tout effacer » dans l'admin).
+// L'IP n'est pas stockée : seulement une empreinte HMAC, impossible à
+// retourner en adresse.
+const empreinteIp = (ip) => crypto.createHmac('sha256', SESSION_SECRET).update('interet|' + ip).digest('base64url')
 
 app.post('/api/interet', jsonPetit, route(async (req, res) => {
     const id = parseInt(req.body?.creation_id)
     const [[c]] = await db.query(
         'SELECT id, nom FROM creations WHERE id = ? AND visible = 1', [id])
     if (!c) return erreur(res, 404, 'Création introuvable.')
+    // Les clics de l'atelier (compte admin connecté) ne sont pas comptés.
+    if ((await lireSession(req))?.admin) return res.json({ ok: true })
 
-    const cle = `${req.ip}|${c.id}`
-    const maintenant = Date.now()
-    if (maintenant - (derniersClics.get(cle) || 0) < 30 * 60 * 1000) return res.json({ ok: true })
-    derniersClics.set(cle, maintenant)
-    // Ménage : on oublie les clics de plus de 30 minutes.
-    if (derniersClics.size > 5000) {
-        for (const [k, t] of derniersClics) if (maintenant - t > 30 * 60 * 1000) derniersClics.delete(k)
-    }
-
-    await db.query('INSERT INTO interets (creation_id, nom_creation) VALUES (?, ?)', [c.id, c.nom])
+    // INSERT IGNORE : cette IP a déjà cliqué sur cette création → rien
+    // n'est ajouté (index unique), et on répond oui quand même.
+    await db.query('INSERT IGNORE INTO interets (creation_id, nom_creation, ip_empreinte) VALUES (?, ?, ?)',
+        [c.id, c.nom, empreinteIp(req.ip)])
     res.json({ ok: true })
 }))
 

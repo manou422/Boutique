@@ -40,7 +40,7 @@ Quatre tables, créées automatiquement au démarrage du serveur :
 | `creations` | catégorie, nom, description, prix, photo principale, quantité disponible, lien PayPal, visible oui/non, ordre |
 | `photos_creations` | toutes les photos de chaque création (8 au plus), dans l'ordre ; la 1re est la photo principale |
 | `liste_attente` | e-mail, date d'inscription |
-| `interets` | chaque clic sur « Ça m'intéresse » (création, date) |
+| `interets` | chaque clic sur « Ça m'intéresse » (création, date, empreinte chiffrée de l'adresse IP) |
 | `comptes` | e-mail, prénom, empreinte du mot de passe (jamais le mot de passe lui-même) |
 | `favoris_comptes` | les créations mises en favori par chaque compte |
 | `reinitialisations` | liens « mot de passe oublié » en cours (valables 1 heure) |
@@ -75,7 +75,7 @@ Dans l'admin, l'onglet **Comptes** liste les inscrites, et chaque création indi
 
 ## « Ça m'intéresse »
 
-À chaque clic sur « Ça m'intéresse », le bouton devient « Merci, c'est noté ! » (aucune messagerie ne s'ouvre, aucun e-mail n'est envoyé). Le clic est compté dans l'onglet **Intérêts** de l'admin, qui classe les créations les plus demandées ; la visiteuse reste anonyme. Une même personne qui clique plusieurs fois sur la même création n'est comptée qu'une fois par demi-heure.
+À chaque clic sur « Ça m'intéresse », le bouton devient « Merci, c'est noté ! » (aucune messagerie ne s'ouvre, aucun e-mail n'est envoyé). Le clic est compté dans l'onglet **Intérêts** de l'admin, qui classe les créations les plus demandées ; la visiteuse reste anonyme. Le bouton reste ensuite grisé. Chaque adresse IP n'est comptée qu'**une seule fois par création** (l'adresse n'est pas stockée en clair, seulement une empreinte chiffrée) ; « Tout effacer » dans l'onglet Intérêts remet les compteurs à zéro. Les clics faits avec le compte atelier connecté ne sont pas comptés.
 
 Les **photos** ne sont pas dans la base mais dans le dossier `uploads/` : la base ne garde que leur chemin. Elles sont réduites à 1 400 px dans le navigateur avant l'envoi : une photo de téléphone de 5 Mo devient ~300 Ko.
 
