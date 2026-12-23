@@ -4,8 +4,8 @@
     <section class="section">
         <div class="carte-form">
             <img :src="config.logo" alt="" class="logo-rond" width="90" height="90">
-            <h2>Bonjour{{ compte?.prenom ? ' ' + compte.prenom : '' }} !</h2>
-            <p class="intro">{{ compte?.email }}</p>
+            <h2>Bonjour !</h2>
+            <p class="intro">{{ compte?.prenom || compte?.email }}</p>
             <RouterLink to="/favoris" class="btn">Mes favoris ({{ nombreFavoris }})</RouterLink>
             <RouterLink v-if="estAdmin" to="/admin" class="btn btn-ligne">Espace admin</RouterLink>
             <button type="button" class="btn btn-ligne" @click="seDeconnecter">Se déconnecter</button>
