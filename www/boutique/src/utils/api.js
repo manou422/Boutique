@@ -12,14 +12,33 @@
 //    serveur, à afficher telle quelle ;
 //  - une session expirée (401) déconnecte.
 //
-//  La session : « jeton » (gardé dans le navigateur) et « compte »
-//  ({ email, prenom, admin }, ou null si personne n'est connecté).
+//  La session : « jeton » et « compte » ({ email, prenom, admin }, ou
+//  null si personne n'est connecté).
+//
+//  Le jeton est gardé dans un cookie de session (sans date d'expiration) :
+//  il est partagé entre les onglets, et le navigateur l'efface quand on le
+//  ferme complètement → on est alors déconnectée.
 import { ref, computed } from 'vue'
 
 const CLE = 'jeton'
-localStorage.removeItem('jeton-admin')     // ancien format, plus valable
+// Anciennes versions : jeton gardé durablement dans localStorage. On
+// l'efface, pour que la fermeture du navigateur déconnecte bien.
+localStorage.removeItem('jeton-admin')
+localStorage.removeItem(CLE)
 
-export const jeton = ref(localStorage.getItem(CLE) || '')
+function lireCookie() {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + CLE + '=([^;]*)'))
+    return m ? decodeURIComponent(m[1]) : ''
+}
+// Pas de « expires » ni « max-age » : cookie de session. « Secure » en
+// https (en ligne) ; SameSite=Strict : jamais envoyé depuis un autre site.
+function ecrireCookie(valeur, effacer = false) {
+    const secure = location.protocol === 'https:' ? '; Secure' : ''
+    document.cookie = `${CLE}=${encodeURIComponent(valeur)}; path=/; SameSite=Strict${secure}` +
+        (effacer ? '; max-age=0' : '')
+}
+
+export const jeton = ref(lireCookie())
 export const compte = ref(null)
 export const estConnectee = computed(() => !!compte.value)
 export const estAdmin = computed(() => !!compte.value?.admin)
@@ -29,13 +48,13 @@ export const aUnCompte = computed(() => !!compte.value?.email)
 export function ouvrirSession(nouveauJeton, nouveauCompte) {
     jeton.value = nouveauJeton
     compte.value = nouveauCompte
-    localStorage.setItem(CLE, nouveauJeton)
+    ecrireCookie(nouveauJeton)
 }
 
 export function fermerSession() {
     jeton.value = ''
     compte.value = null
-    localStorage.removeItem(CLE)
+    ecrireCookie('', true)
 }
 
 // Au démarrage : le jeton gardé est-il encore bon ? Le résultat est
