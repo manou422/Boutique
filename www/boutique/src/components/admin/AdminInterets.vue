@@ -11,7 +11,7 @@
             <table v-if="parCreation.length">
                 <thead><tr><th>Création</th><th>Clics</th><th>Dernier clic</th></tr></thead>
                 <tbody>
-                    <tr v-for="l in parCreation" :key="l.nom_creation">
+                    <tr v-for="(l, i) in parCreation" :key="i">
                         <td>{{ l.nom_creation }}</td>
                         <td class="nombre">{{ l.clics }}</td>
                         <td class="date">{{ l.dernier }}</td>

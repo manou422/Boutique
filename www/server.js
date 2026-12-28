@@ -976,12 +976,19 @@ app.delete('/api/admin/comptes/:id', route(async (req, res) => {
 
 // Le total par création (les plus demandées d'abord) et les 50 derniers clics.
 app.get('/api/admin/interets', route(async (req, res) => {
+    // Regroupés par création, sous son nom actuel (une création renommée
+    // garde tous ses clics). Le nom recopié au moment du clic ne sert que
+    // si la création a été supprimée depuis.
     const [parCreation] = await db.query(
-        `SELECT nom_creation, COUNT(*) AS clics, DATE_FORMAT(MAX(clique_le), '%Y-%m-%d %H:%i') AS dernier
-         FROM interets GROUP BY nom_creation ORDER BY clics DESC, MAX(clique_le) DESC`)
+        `SELECT MIN(COALESCE(c.nom, i.nom_creation)) AS nom_creation, COUNT(*) AS clics,
+                DATE_FORMAT(MAX(i.clique_le), '%Y-%m-%d %H:%i') AS dernier
+         FROM interets i LEFT JOIN creations c ON c.id = i.creation_id
+         GROUP BY i.creation_id, CASE WHEN i.creation_id IS NULL THEN i.nom_creation END
+         ORDER BY clics DESC, MAX(i.clique_le) DESC`)
     const [recents] = await db.query(
-        `SELECT id, nom_creation, DATE_FORMAT(clique_le, '%Y-%m-%d %H:%i') AS clique_le
-         FROM interets ORDER BY clique_le DESC, id DESC LIMIT 50`)
+        `SELECT i.id, COALESCE(c.nom, i.nom_creation) AS nom_creation, DATE_FORMAT(i.clique_le, '%Y-%m-%d %H:%i') AS clique_le
+         FROM interets i LEFT JOIN creations c ON c.id = i.creation_id
+         ORDER BY i.clique_le DESC, i.id DESC LIMIT 50`)
     // Les créations les plus mises en favoris (sans compter l'atelier).
     const [favoris] = await db.query(
         `SELECT cr.id, cr.nom, COUNT(*) AS favoris, DATE_FORMAT(MAX(f.ajoute_le), '%Y-%m-%d %H:%i') AS dernier
