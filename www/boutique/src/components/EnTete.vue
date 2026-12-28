@@ -56,7 +56,7 @@ const router = useRouter()
 function seDeconnecter() {
     fermerSession()
     menuOuvert.value = false
-    if (route.meta.admin || route.meta.compte) router.push('/')
+    router.push('/')   // toujours vers l'accueil après la déconnexion
 }
 </script>
 
