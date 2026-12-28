@@ -36,11 +36,11 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import CarrouselPhotos from './CarrouselPhotos.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { estFavori, basculerFavori } from '../stores/favoris.js'
-import { jeton } from '../utils/api.js'
+import { jeton, estAdmin } from '../utils/api.js'
 
 const props = defineProps({
     creation: { type: Object, required: true },
@@ -81,17 +81,29 @@ const paypal = computed(() => {
 // Le clic est retenu dans le navigateur : le bouton reste grisé, même
 // si la page est rechargée (le serveur, lui, ne compte qu'un clic par
 // adresse IP et par création).
+// Pour l'atelier connecté, le clic n'est retenu que le temps de la
+// session (sessionStorage, vidé à la déconnexion et à la fermeture du
+// navigateur) : le bouton redevient cliquable ensuite.
 const cleInteret = () => 'interet-' + props.creation.id
+const stockage = () => (estAdmin.value ? sessionStorage : localStorage)
 function dejaClique() {
-    try { return !!localStorage.getItem(cleInteret()) } catch { return false }
+    try { return !!stockage().getItem(cleInteret()) } catch { return false }
 }
 const interesse = ref(false)
-onMounted(() => { interesse.value = dejaClique() })
+onMounted(() => {
+    // La session est vérifiée après l'affichage : on relit quand on sait
+    // si c'est l'atelier. Ses anciens clics, gardés durablement avant ce
+    // réglage, sont oubliés.
+    watch(estAdmin, (admin) => {
+        if (admin) try { localStorage.removeItem(cleInteret()) } catch { /* navigation privée */ }
+        interesse.value = dejaClique()
+    }, { immediate: true })
+})
 
 function signalerInteret() {
     if (interesse.value) return
     interesse.value = true
-    try { localStorage.setItem(cleInteret(), String(Date.now())) } catch { /* navigation privée */ }
+    try { stockage().setItem(cleInteret(), String(Date.now())) } catch { /* navigation privée */ }
     fetch('/api/interet', {
         method: 'POST',
         // Avec le jeton : le serveur reconnaît l'atelier et ne compte pas ses clics.

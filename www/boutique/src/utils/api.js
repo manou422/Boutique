@@ -55,6 +55,11 @@ export function fermerSession() {
     jeton.value = ''
     compte.value = null
     ecrireCookie('', true)
+    // Les « Ça m'intéresse » cliqués par l'atelier pendant cette session
+    // redeviennent cliquables (voir CarteCreation.vue).
+    try {
+        Object.keys(sessionStorage).filter(k => k.startsWith('interet-')).forEach(k => sessionStorage.removeItem(k))
+    } catch { /* navigation privée */ }
 }
 
 // Au démarrage : le jeton gardé est-il encore bon ? Le résultat est
