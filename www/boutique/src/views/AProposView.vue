@@ -14,7 +14,7 @@
             </li>
             <li>
                 <span class="pastille">❀</span>
-                <div><strong>Tissus choisis</strong><br>Lin, coton, gaze… sélectionnés pour leur douceur et leur tenue, souvent issus de fins de rouleaux.</div>
+                <div><strong>Tissus choisis</strong><br>Lin, coton, gaze… sélectionnés pour leur douceur et leur tenue, souvent issus de fins de rouleaux. La plupart viennent du Marché Saint-Pierre, à Paris.</div>
             </li>
             <li>
                 <span class="pastille">∞</span>
