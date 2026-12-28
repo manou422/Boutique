@@ -24,11 +24,17 @@ const path = require('path')
 const donneesExemple = require('./donnees-exemple.js')
 
 const app = express()
-// Sur alwaysdata, les visiteurs passent par un relais (proxy) : sans ce
-// réglage, req.ip serait l'adresse du relais, la même pour tout le monde.
-// « 1 » : on fait confiance au seul relais d'alwaysdata pour donner la
-// vraie adresse du visiteur (une adresse inventée par le visiteur est ignorée).
-app.set('trust proxy', 1)
+// Sur alwaysdata, les visiteurs passent par des relais (proxys) : l'adresse
+// vue par le serveur est celle d'un relais, la même pour tout le monde.
+// Le relais d'alwaysdata met la vraie adresse du visiteur dans l'en-tête
+// X-Real-IP (et efface celui qu'un visiteur enverrait lui-même) : on
+// l'utilise comme req.ip, pour les limites anti-abus et « Ça m'intéresse ».
+// En local, sans relais, l'en-tête est absent : req.ip reste l'adresse réelle.
+app.use((req, res, next) => {
+    const reelle = String(req.headers['x-real-ip'] || '').trim()
+    if (reelle) Object.defineProperty(req, 'ip', { value: reelle, configurable: true })
+    next()
+})
 // Alwaysdata impose le port (et l'adresse) via les variables PORT et IP.
 const PORT = process.env.PORT || 3001
 const IP = process.env.IP
@@ -976,7 +982,15 @@ app.get('/api/admin/interets', route(async (req, res) => {
     const [recents] = await db.query(
         `SELECT id, nom_creation, DATE_FORMAT(clique_le, '%Y-%m-%d %H:%i') AS clique_le
          FROM interets ORDER BY clique_le DESC, id DESC LIMIT 50`)
-    res.json({ ok: true, parCreation, recents })
+    // Les créations les plus mises en favoris (sans compter l'atelier).
+    const [favoris] = await db.query(
+        `SELECT cr.id, cr.nom, COUNT(*) AS favoris, DATE_FORMAT(MAX(f.ajoute_le), '%Y-%m-%d %H:%i') AS dernier
+         FROM favoris_comptes f
+         JOIN creations cr ON cr.id = f.creation_id
+         JOIN comptes co ON co.id = f.compte_id
+         WHERE co.email <> ?
+         GROUP BY cr.id, cr.nom ORDER BY favoris DESC, MAX(f.ajoute_le) DESC`, [ADMIN_EMAIL])
+    res.json({ ok: true, parCreation, recents, favoris })
 }))
 
 app.delete('/api/admin/interets', route(async (req, res) => {

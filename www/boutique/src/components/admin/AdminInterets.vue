@@ -1,5 +1,6 @@
-<!-- Onglet « Intérêts » : les clics sur « Ça m'intéresse », pour voir
-     quelles créations plaisent le plus (aucun e-mail n'est envoyé). -->
+<!-- Onglet « Intérêts » : les clics sur « Ça m'intéresse » et les
+     favoris, pour voir quelles créations plaisent le plus (aucun e-mail
+     n'est envoyé). -->
 <template>
     <div>
         <p v-if="erreur" class="message-erreur">{{ erreur }}</p>
@@ -13,6 +14,21 @@
                     <tr v-for="l in parCreation" :key="l.nom_creation">
                         <td>{{ l.nom_creation }}</td>
                         <td class="nombre">{{ l.clics }}</td>
+                        <td class="date">{{ l.dernier }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="carte-admin">
+            <h3>Les créations les plus mises en favoris</h3>
+            <p v-if="charge && !favoris.length" class="vide">Aucune création n'est encore dans les favoris d'une cliente.</p>
+            <table v-if="favoris.length">
+                <thead><tr><th>Création</th><th>Favoris</th><th>Dernier ajout</th></tr></thead>
+                <tbody>
+                    <tr v-for="l in favoris" :key="l.id">
+                        <td>{{ l.nom }}</td>
+                        <td class="nombre">{{ l.favoris }}</td>
                         <td class="date">{{ l.dernier }}</td>
                     </tr>
                 </tbody>
@@ -37,6 +53,7 @@ import { api } from '../../utils/api.js'
 
 const parCreation = ref([])
 const recents = ref([])
+const favoris = ref([])
 const charge = ref(false)
 const erreur = ref('')
 
@@ -45,6 +62,7 @@ async function charger() {
         const d = await api('/api/admin/interets')
         parCreation.value = d.parCreation
         recents.value = d.recents
+        favoris.value = d.favoris || []
         charge.value = true
         erreur.value = ''
     } catch (e) {
