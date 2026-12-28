@@ -158,6 +158,14 @@ async function initialiserBase() {
             FOREIGN KEY (compte_id) REFERENCES comptes(id) ON DELETE CASCADE
         ) DEFAULT CHARSET = utf8mb4`)
 
+    // Textes du site modifiables depuis l'admin (pour l'instant : la page
+    // « À propos »), rangés en JSON sous une clé.
+    await db.query(`
+        CREATE TABLE IF NOT EXISTS textes (
+            cle     VARCHAR(40) PRIMARY KEY,
+            valeur  TEXT        NOT NULL
+        ) DEFAULT CHARSET = utf8mb4`)
+
     // Les photos de chaque création, dans l'ordre. La première est la photo
     // principale : elle est aussi recopiée dans creations.photo (vignettes).
     await db.query(`
@@ -511,6 +519,27 @@ app.post('/api/admin/connexion', jsonPetit, (req, res) => {
 
 // Le catalogue : catégories (dans l'ordre) et leurs créations visibles.
 // Les catégories sans aucune création visible ne sont pas montrées.
+// Page « À propos » : une introduction et trois blocs (titre + texte).
+// Texte brut seulement (affiché tel quel, jamais comme du HTML) ; les
+// retours à la ligne sont gardés. Tant que l'atelier n'a rien modifié,
+// c'est ce texte par défaut qui s'affiche.
+const APROPOS_DEFAUT = {
+    intro: "Chaque pièce de ManuCreaCouture est imaginée, coupée et cousue à la main, dans mon petit atelier. Pas d'usine, pas de stock immense : juste du temps, du soin et l'envie de créer des objets qui durent.",
+    valeurs: [
+        { titre: 'Fait main', texte: 'Du patron à la dernière couture, tout est réalisé à la main.' },
+        { titre: 'Tissus choisis', texte: 'Lin, coton, gaze… sélectionnés pour leur douceur et leur tenue, souvent issus de fins de rouleaux. La plupart viennent du Marché Saint-Pierre, à Paris.' },
+        { titre: 'Petites séries', texte: "Quelques exemplaires par modèle : quand c'est parti, c'est parti !" }
+    ]
+}
+async function lireAPropos() {
+    const [[l]] = await db.query("SELECT valeur FROM textes WHERE cle = 'apropos'")
+    if (!l) return APROPOS_DEFAUT
+    try { return JSON.parse(l.valeur) } catch { return APROPOS_DEFAUT }
+}
+app.get('/api/textes/apropos', route(async (req, res) => {
+    res.json({ ok: true, apropos: await lireAPropos() })
+}))
+
 app.get('/api/catalogue', route(async (req, res) => {
     const [categories] = await db.query('SELECT id, slug, nom, intro FROM categories ORDER BY ordre, id')
     const [lignes] = await db.query(
@@ -1003,6 +1032,23 @@ app.get('/api/admin/interets', route(async (req, res) => {
 app.delete('/api/admin/interets', route(async (req, res) => {
     await db.query('DELETE FROM interets')
     res.json({ ok: true })
+}))
+
+// Modifier la page « À propos » (toujours trois blocs, l'icône de chacun
+// est fixe). Texte brut, longueurs limitées.
+app.put('/api/admin/textes/apropos', express.json({ limit: '16kb' }), route(async (req, res) => {
+    const b = req.body || {}
+    const valeurs = Array.isArray(b.valeurs) ? b.valeurs : []
+    if (valeurs.length !== 3) return erreur(res, 400, 'Il faut exactement trois blocs.')
+    const apropos = {
+        intro: texte(b.intro, 1500),
+        valeurs: valeurs.map(v => ({ titre: texte(v?.titre, 80), texte: texte(v?.texte, 800) }))
+    }
+    if (!apropos.intro) return erreur(res, 400, 'Le texte d\'introduction est vide.')
+    if (apropos.valeurs.some(v => !v.titre || !v.texte)) return erreur(res, 400, 'Chaque bloc doit avoir un titre et un texte.')
+    await db.query('INSERT INTO textes (cle, valeur) VALUES (?, ?) ON DUPLICATE KEY UPDATE valeur = VALUES(valeur)',
+        ['apropos', JSON.stringify(apropos)])
+    res.json({ ok: true, apropos })
 }))
 
 // Toute autre adresse /api : une vraie 404 en JSON, pas la page du site.

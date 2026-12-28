@@ -1,12 +1,13 @@
 <!-- ===================================================================
       AdminView.vue — l'espace admin
      ===================================================================
-      Cinq onglets, chacun avec sa propre adresse :
+      Six onglets, chacun avec sa propre adresse :
         /admin                  les créations
         /admin/categories       les catégories
         /admin/comptes          les comptes des clientes
         /admin/liste-attente    les inscrits
         /admin/interets         les clics « Ça m'intéresse »
+        /admin/a-propos         les textes de la page À propos
 
       Cacher cette page ne protège rien : c'est le serveur qui refuse
       toute action admin sans jeton valide. -->
@@ -25,12 +26,14 @@
             <RouterLink to="/admin/comptes" :class="{ actif: onglet === 'comptes' }">Comptes</RouterLink>
             <RouterLink to="/admin/liste-attente" :class="{ actif: onglet === 'liste-attente' }">Liste d'attente</RouterLink>
             <RouterLink to="/admin/interets" :class="{ actif: onglet === 'interets' }">Intérêts</RouterLink>
+            <RouterLink to="/admin/a-propos" :class="{ actif: onglet === 'a-propos' }">À propos</RouterLink>
         </nav>
 
         <AdminCreations v-if="onglet === 'creations'" />
         <AdminCategories v-else-if="onglet === 'categories'" />
         <AdminComptes v-else-if="onglet === 'comptes'" />
         <AdminListeAttente v-else-if="onglet === 'liste-attente'" />
+        <AdminAPropos v-else-if="onglet === 'a-propos'" />
         <AdminInterets v-else />
     </section>
 </template>
@@ -44,6 +47,7 @@ import AdminCreations from '../components/admin/AdminCreations.vue'
 import AdminCategories from '../components/admin/AdminCategories.vue'
 import AdminListeAttente from '../components/admin/AdminListeAttente.vue'
 import AdminInterets from '../components/admin/AdminInterets.vue'
+import AdminAPropos from '../components/admin/AdminAPropos.vue'
 
 const route = useRoute()
 const router = useRouter()

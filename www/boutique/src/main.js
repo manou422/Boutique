@@ -54,7 +54,7 @@ const router = createRouter({
         // /admin/connexion : accès de secours avec le mot de passe du .env
         // (ADMIN_MOT_DE_PASSE), si l'e-mail de connexion ne marche pas.
         { path: '/admin/connexion', component: AdminConnexionView, meta: { titre: 'Connexion admin' } },
-        { path: '/admin/:onglet(categories|comptes|liste-attente|interets)?', component: AdminView, meta: { titre: 'Admin', admin: true } },
+        { path: '/admin/:onglet(categories|comptes|liste-attente|interets|a-propos)?', component: AdminView, meta: { titre: 'Admin', admin: true } },
         // Adresse inconnue : retour à l'accueil plutôt qu'une page vide.
         { path: '/:inconnu(.*)*', redirect: '/' }
     ],

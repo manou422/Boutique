@@ -1,26 +1,19 @@
-<!-- À propos : fait main, tissus choisis, petites séries. -->
+<!-- À propos : une introduction et trois blocs (fait main, tissus
+     choisis, petites séries). Les textes viennent du serveur : l'atelier
+     les modifie dans l'admin (onglet « À propos »). -->
 <template>
     <section class="section apropos">
         <h2 class="titre-section">À propos</h2>
-        <p class="intro">
-            Chaque pièce de {{ config.atelier }} est imaginée, coupée et cousue à la main,
-            dans mon petit atelier. Pas d'usine, pas de stock immense : juste du temps,
-            du soin et l'envie de créer des objets qui durent.
-        </p>
-        <ul class="valeurs">
-            <li>
-                <span class="pastille">✂</span>
-                <div><strong>Fait main</strong><br>Du patron à la dernière couture, tout est réalisé à la main.</div>
-            </li>
-            <li>
-                <span class="pastille">❀</span>
-                <div><strong>Tissus choisis</strong><br>Lin, coton, gaze… sélectionnés pour leur douceur et leur tenue, souvent issus de fins de rouleaux. La plupart viennent du Marché Saint-Pierre, à Paris.</div>
-            </li>
-            <li>
-                <span class="pastille">∞</span>
-                <div><strong>Petites séries</strong><br>Quelques exemplaires par modèle : quand c'est parti, c'est parti !</div>
-            </li>
-        </ul>
+        <template v-if="apropos">
+            <p class="intro">{{ apropos.intro }}</p>
+            <ul class="valeurs">
+                <li v-for="(v, i) in apropos.valeurs" :key="i">
+                    <span class="pastille">{{ PASTILLES[i] }}</span>
+                    <div><strong>{{ v.titre }}</strong><br><span class="texte">{{ v.texte }}</span></div>
+                </li>
+            </ul>
+        </template>
+        <p v-else-if="erreur" class="intro">{{ erreur }}</p>
         <div class="action">
             <RouterLink to="/creations" class="btn">Découvrir les créations</RouterLink>
         </div>
@@ -28,12 +21,23 @@
 </template>
 
 <script setup>
-import config from '../config.js'
+import { ref } from 'vue'
+import { api } from '../utils/api.js'
+
+// L'icône de chaque bloc, dans l'ordre.
+const PASTILLES = ['✂', '❀', '∞']
+
+const apropos = ref(null)
+const erreur = ref('')
+api('/api/textes/apropos')
+    .then(d => { apropos.value = d.apropos })
+    .catch(e => { erreur.value = e.message })
 </script>
 
 <style scoped>
 .apropos { max-width: 760px; }
-.intro { text-align: center; font-size: 1.1rem; margin: 1.5rem 0 0; }
+.intro { text-align: center; font-size: 1.1rem; margin: 1.5rem 0 0; white-space: pre-line; }
+.texte { white-space: pre-line; }
 .valeurs { list-style: none; padding: 0; margin: 2rem 0 2.5rem; display: grid; gap: 1rem; }
 .valeurs li {
     display: flex; gap: 1rem; align-items: flex-start;
